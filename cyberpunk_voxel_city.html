@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyberpunk Voxel City</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+        }
+        
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #00ffff;
+            z-index: 100;
+            font-size: 14px;
+            text-shadow: 0 0 10px #00ffff;
+        }
+        
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ff00ff;
+            font-size: 24px;
+            text-shadow: 0 0 20px #ff00ff;
+            z-index: 200;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">INITIALIZING NEURAL MATRIX...</div>
+    <div id="info">
+        CYBERPUNK VOXEL CITY 2087<br>
+        Mouse: Look Around | WASD: Move | Space: Up | Shift: Down
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Global variables
+        let scene, camera, renderer, controls;
+        let buildings = [];
+        let vehicles = [];
+        let particles = [];
+        let time = 0;
+        
+        // Colors for cyberpunk theme
+        const colors = {
+            neonPink: 0xff00ff,
+            neonBlue: 0x00ffff,
+            neonGreen: 0x00ff00,
+            neonOrange: 0xff6600,
+            neonPurple: 0x9900ff,
+            darkGray: 0x333333,
+            lightGray: 0x666666,
+            black: 0x000000,
+            white: 0xffffff,
+            red: 0xff0000,
+            yellow: 0xffff00
+        };
+        
+        // Initialize the scene
+        function init() {
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x000033, 50, 300);
+            
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 30, 50);
+            
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000033);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.body.appendChild(renderer.domElement);
+            
+            // Lighting
+            setupLighting();
+            
+            // Create the city
+            createGround();
+            createBuildings();
+            createVehicles();
+            createParticles();
+            createHolographicSigns();
+            
+            // Controls
+            setupControls();
+            
+            // Start animation
+            animate();
+            
+            // Hide loading screen
+            document.getElementById('loading').style.display = 'none';
+        }
+        
+        function setupLighting() {
+            // Ambient light
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.3);
+            scene.add(ambientLight);
+            
+            // Main directional light (moon)
+            const moonLight = new THREE.DirectionalLight(0x4444ff, 0.5);
+            moonLight.position.set(-50, 100, 50);
+            moonLight.castShadow = true;
+            moonLight.shadow.mapSize.width = 2048;
+            moonLight.shadow.mapSize.height = 2048;
+            scene.add(moonLight);
+            
+            // Neon street lights
+            for (let i = 0; i < 20; i++) {
+                const light = new THREE.PointLight(
+                    Math.random() > 0.5 ? colors.neonPink : colors.neonBlue, 
+                    2, 
+                    30
+                );
+                light.position.set(
+                    (Math.random() - 0.5) * 200,
+                    5 + Math.random() * 10,
+                    (Math.random() - 0.5) * 200
+                );
+                scene.add(light);
+            }
+        }
+        
+        function createVoxel(x, y, z, color, size = 1) {
+            const geometry = new THREE.BoxGeometry(size, size, size);
+            const material = new THREE.MeshLambertMaterial({ 
+                color: color,
+                transparent: color === colors.neonPink || color === colors.neonBlue,
+                opacity: color === colors.neonPink || color === colors.neonBlue ? 0.8 : 1.0
+            });
+            const voxel = new THREE.Mesh(geometry, material);
+            voxel.position.set(x, y, z);
+            voxel.castShadow = true;
+            voxel.receiveShadow = true;
+            return voxel;
+        }
+        
+        function createGround() {
+            // Create a grid-like ground with neon lines
+            const groundGroup = new THREE.Group();
+            
+            // Base ground
+            for (let x = -100; x <= 100; x += 2) {
+                for (let z = -100; z <= 100; z += 2) {
+                    if (Math.random() > 0.7) {
+                        const voxel = createVoxel(x, -1, z, colors.darkGray, 2);
+                        groundGroup.add(voxel);
+                    }
+                }
+            }
+            
+            // Neon grid lines
+            for (let i = -100; i <= 100; i += 10) {
+                // Vertical lines
+                for (let j = -100; j <= 100; j += 2) {
+                    if (Math.random() > 0.3) {
+                        const color = Math.random() > 0.5 ? colors.neonBlue : colors.neonPink;
+                        const voxel = createVoxel(i, 0, j, color, 0.5);
+                        groundGroup.add(voxel);
+                    }
+                }
+                
+                // Horizontal lines
+                for (let j = -100; j <= 100; j += 2) {
+                    if (Math.random() > 0.3) {
+                        const color = Math.random() > 0.5 ? colors.neonBlue : colors.neonPink;
+                        const voxel = createVoxel(j, 0, i, color, 0.5);
+                        groundGroup.add(voxel);
+                    }
+                }
+            }
+            
+            scene.add(groundGroup);
+        }
+        
+        function createBuildings() {
+            const buildingConfigs = [
+                // Skyscrapers
+                { x: -30, z: -30, width: 8, height: 45, depth: 8, type: 'skyscraper' },
+                { x: 20, z: -40, width: 6, height: 38, depth: 6, type: 'skyscraper' },
+                { x: -50, z: 10, width: 10, height: 52, depth: 10, type: 'skyscraper' },
+                { x: 40, z: 20, width: 7, height: 41, depth: 7, type: 'skyscraper' },
+                
+                // Medium buildings
+                { x: -10, z: -10, width: 12, height: 25, depth: 8, type: 'medium' },
+                { x: 15, z: 15, width: 10, height: 28, depth: 10, type: 'medium' },
+                { x: -25, z: 25, width: 8, height: 22, depth: 12, type: 'medium' },
+                
+                // Small buildings
+                { x: 5, z: -20, width: 6, height: 15, depth: 6, type: 'small' },
+                { x: -15, z: 5, width: 5, height: 12, depth: 8, type: 'small' },
+                { x: 30, z: -10, width: 7, height: 18, depth: 5, type: 'small' },
+                
+                // Unique structures
+                { x: 0, z: 0, width: 15, height: 35, depth: 15, type: 'central' },
+                { x: -60, z: -20, width: 12, height: 30, depth: 6, type: 'antenna' },
+                { x: 50, z: 40, width: 8, height: 25, depth: 8, type: 'pyramid' }
+            ];
+            
+            buildingConfigs.forEach(config => {
+                const building = createBuilding(config);
+                buildings.push(building);
+                scene.add(building);
+            });
+        }
+        
+        function createBuilding(config) {
+            const building = new THREE.Group();
+            const { x, z, width, height, depth, type } = config;
+            
+            // Base structure colors
+            const baseColors = [colors.darkGray, colors.lightGray, colors.black];
+            const neonColors = [colors.neonPink, colors.neonBlue, colors.neonGreen, colors.neonOrange];
+            
+            if (type === 'skyscraper') {
+                // Main structure
+                for (let y = 1; y <= height; y++) {
+                    for (let bx = 0; bx < width; bx++) {
+                        for (let bz = 0; bz < depth; bz++) {
+                            // Walls only
+                            if (bx === 0 || bx === width - 1 || bz === 0 || bz === depth - 1) {
+                                let color = baseColors[Math.floor(Math.random() * baseColors.length)];
+                                
+                                // Add neon windows
+                                if (y % 4 === 0 && Math.random() > 0.6) {
+                                    color = neonColors[Math.floor(Math.random() * neonColors.length)];
+                                }
+                                
+                                const voxel = createVoxel(x + bx, y, z + bz, color);
+                                building.add(voxel);
+                            }
+                        }
+                    }
+                }
+                
+                // Antenna on top
+                for (let y = height + 1; y <= height + 5; y++) {
+                    const voxel = createVoxel(x + width/2, y, z + depth/2, colors.neonPink);
+                    building.add(voxel);
+                }
+                
+            } else if (type === 'central') {
+                // Central tower with unique design
+                for (let y = 1; y <= height; y++) {
+                    const currentWidth = Math.max(3, width - Math.floor(y / 5));
+                    const currentDepth = Math.max(3, depth - Math.floor(y / 5));
+                    
+                    for (let bx = 0; bx < currentWidth; bx++) {
+                        for (let bz = 0; bz < currentDepth; bz++) {
+                            if (bx === 0 || bx === currentWidth - 1 || bz === 0 || bz === currentDepth - 1) {
+                                let color = colors.darkGray;
+                                
+                                // Neon strips every few floors
+                                if (y % 3 === 0) {
+                                    color = y % 6 === 0 ? colors.neonPink : colors.neonBlue;
+                                }
+                                
+                                const voxel = createVoxel(x + bx, y, z + bz, color);
+                                building.add(voxel);
+                            }
+                        }
+                    }
+                }
+                
+            } else if (type === 'pyramid') {
+                // Pyramid-shaped building
+                for (let y = 1; y <= height; y++) {
+                    const currentSize = Math.max(2, width - Math.floor(y / 3));
+                    
+                    for (let bx = 0; bx < currentSize; bx++) {
+                        for (let bz = 0; bz < currentSize; bz++) {
+                            if (bx === 0 || bx === currentSize - 1 || bz === 0 || bz === currentSize - 1) {
+                                let color = colors.lightGray;
+                                
+                                if (y % 5 === 0) {
+                                    color = colors.neonGreen;
+                                }
+                                
+                                const voxel = createVoxel(x + bx, y, z + bz, color);
+                                building.add(voxel);
+                            }
+                        }
+                    }
+                }
+                
+            } else {
+                // Standard building
+                for (let y = 1; y <= height; y++) {
+                    for (let bx = 0; bx < width; bx++) {
+                        for (let bz = 0; bz < depth; bz++) {
+                            if (bx === 0 || bx === width - 1 || bz === 0 || bz === depth - 1) {
+                                let color = baseColors[Math.floor(Math.random() * baseColors.length)];
+                                
+                                // Random neon windows
+                                if (Math.random() > 0.8) {
+                                    color = neonColors[Math.floor(Math.random() * neonColors.length)];
+                                }
+                                
+                                const voxel = createVoxel(x + bx, y, z + bz, color);
+                                building.add(voxel);
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return building;
+        }
+        
+        function createVehicles() {
+            // Flying cars
+            for (let i = 0; i < 8; i++) {
+                const vehicle = createFlyingCar();
+                vehicle.position.set(
+                    (Math.random() - 0.5) * 150,
+                    15 + Math.random() * 20,
+                    (Math.random() - 0.5) * 150
+                );
+                vehicle.userData = {
+                    speed: 0.1 + Math.random() * 0.2,
+                    direction: Math.random() * Math.PI * 2,
+                    bobOffset: Math.random() * Math.PI * 2
+                };
+                vehicles.push(vehicle);
+                scene.add(vehicle);
+            }
+        }
+        
+        function createFlyingCar() {
+            const car = new THREE.Group();
+            
+            // Main body
+            const bodyVoxels = [
+                [0, 0, 0], [1, 0, 0], [2, 0, 0],
+                [0, 0, 1], [1, 0, 1], [2, 0, 1],
+                [0, 1, 0], [1, 1, 0], [2, 1, 0]
+            ];
+            
+            bodyVoxels.forEach(([x, y, z]) => {
+                const color = Math.random() > 0.5 ? colors.neonBlue : colors.neonPink;
+                const voxel = createVoxel(x, y, z, color, 0.8);
+                car.add(voxel);
+            });
+            
+            // Glowing engines
+            const engine1 = createVoxel(-0.5, 0, 0.5, colors.neonOrange, 0.5);
+            const engine2 = createVoxel(2.5, 0, 0.5, colors.neonOrange, 0.5);
+            car.add(engine1);
+            car.add(engine2);
+            
+            return car;
+        }
+        
+        function createParticles() {
+            // Floating data particles
+            for (let i = 0; i < 100; i++) {
+                const particle = createVoxel(
+                    (Math.random() - 0.5) * 200,
+                    Math.random() * 60,
+                    (Math.random() - 0.5) * 200,
+                    Math.random() > 0.5 ? colors.neonGreen : colors.neonBlue,
+                    0.3
+                );
+                
+                particle.userData = {
+                    speed: 0.01 + Math.random() * 0.02,
+                    direction: Math.random() * Math.PI * 2,
+                    bobSpeed: 0.02 + Math.random() * 0.03,
+                    bobOffset: Math.random() * Math.PI * 2
+                };
+                
+                particles.push(particle);
+                scene.add(particle);
+            }
+        }
+        
+        function createHolographicSigns() {
+            const signs = [
+                { text: "NEON CORP", x: -20, y: 25, z: -35 },
+                { text: "CYBER MALL", x: 25, y: 30, z: 15 },
+                { text: "DATA FLOW", x: -45, y: 35, z: 5 },
+                { text: "NEURAL NET", x: 35, y: 20, z: -15 }
+            ];
+            
+            signs.forEach(sign => {
+                const signGroup = new THREE.Group();
+                
+                // Create simple voxel text representation
+                for (let i = 0; i < sign.text.length; i++) {
+                    const letterVoxel = createVoxel(i * 2, 0, 0, colors.neonPink, 1.5);
+                    signGroup.add(letterVoxel);
+                }
+                
+                signGroup.position.set(sign.x, sign.y, sign.z);
+                scene.add(signGroup);
+            });
+        }
+        
+        function setupControls() {
+            const keys = {};
+            
+            document.addEventListener('keydown', (event) => {
+                keys[event.code] = true;
+            });
+            
+            document.addEventListener('keyup', (event) => {
+                keys[event.code] = false;
+            });
+            
+            // Mouse controls
+            let mouseX = 0, mouseY = 0;
+            let isMouseDown = false;
+            
+            document.addEventListener('mousedown', () => isMouseDown = true);
+            document.addEventListener('mouseup', () => isMouseDown = false);
+            document.addEventListener('mousemove', (event) => {
+                if (isMouseDown) {
+                    const deltaX = event.clientX - mouseX;
+                    const deltaY = event.clientY - mouseY;
+                    
+                    camera.rotation.y -= deltaX * 0.005;
+                    camera.rotation.x -= deltaY * 0.005;
+                    camera.rotation.x = Math.max(-Math.PI/2, Math.min(Math.PI/2, camera.rotation.x));
+                }
+                mouseX = event.clientX;
+                mouseY = event.clientY;
+            });
+            
+            // Movement function
+            function updateMovement() {
+                const speed = 0.5;
+                const direction = new THREE.Vector3();
+                
+                if (keys['KeyW']) direction.z -= 1;
+                if (keys['KeyS']) direction.z += 1;
+                if (keys['KeyA']) direction.x -= 1;
+                if (keys['KeyD']) direction.x += 1;
+                if (keys['Space']) direction.y += 1;
+                if (keys['ShiftLeft']) direction.y -= 1;
+                
+                direction.normalize();
+                direction.multiplyScalar(speed);
+                
+                // Apply camera rotation to movement
+                direction.applyQuaternion(camera.quaternion);
+                camera.position.add(direction);
+            }
+            
+            // Store the movement function for use in animate loop
+            window.updateMovement = updateMovement;
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.01;
+            
+            // Update movement
+            if (window.updateMovement) {
+                window.updateMovement();
+            }
+            
+            // Animate vehicles
+            vehicles.forEach(vehicle => {
+                const userData = vehicle.userData;
+                vehicle.position.x += Math.cos(userData.direction) * userData.speed;
+                vehicle.position.z += Math.sin(userData.direction) * userData.speed;
+                vehicle.position.y += Math.sin(time + userData.bobOffset) * 0.1;
+                
+                // Wrap around world
+                if (vehicle.position.x > 100) vehicle.position.x = -100;
+                if (vehicle.position.x < -100) vehicle.position.x = 100;
+                if (vehicle.position.z > 100) vehicle.position.z = -100;
+                if (vehicle.position.z < -100) vehicle.position.z = 100;
+            });
+            
+            // Animate particles
+            particles.forEach(particle => {
+                const userData = particle.userData;
+                particle.position.x += Math.cos(userData.direction) * userData.speed;
+                particle.position.z += Math.sin(userData.direction) * userData.speed;
+                particle.position.y += Math.sin(time * userData.bobSpeed + userData.bobOffset) * 0.05;
+                
+                // Wrap around world
+                if (particle.position.x > 100) particle.position.x = -100;
+                if (particle.position.x < -100) particle.position.x = 100;
+                if (particle.position.z > 100) particle.position.z = -100;
+                if (particle.position.z < -100) particle.position.z = 100;
+            });
+            
+            // Animate building lights
+            buildings.forEach(building => {
+                building.children.forEach(voxel => {
+                    if (voxel.material.color.getHex() === colors.neonPink || 
+                        voxel.material.color.getHex() === colors.neonBlue) {
+                        voxel.material.opacity = 0.5 + Math.sin(time * 2 + voxel.position.x) * 0.3;
+                    }
+                });
+            });
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // Initialize when page loads
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voxel Pagoda Garden</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #87CEEB, #FFB6C1);
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        #info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 100;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 100;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="info">
+        <h3>🏯 Voxel Pagoda Garden 🌸</h3>
+        <p>A serene Japanese garden scene</p>
+    </div>
+
+    <div id="controls">
+        <p>🖱️ Mouse: Rotate view | 🎯 Scroll: Zoom</p>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Scene setup
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.Fog(0x87CEEB, 50, 200);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setClearColor(0x87CEEB);
+        document.body.appendChild(renderer.domElement);
+
+        // Controls
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2;
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(50, 50, 25);
+        directionalLight.castShadow = true;
+        directionalLight.shadow.mapSize.width = 2048;
+        directionalLight.shadow.mapSize.height = 2048;
+        directionalLight.shadow.camera.near = 0.5;
+        directionalLight.shadow.camera.far = 200;
+        directionalLight.shadow.camera.left = -50;
+        directionalLight.shadow.camera.right = 50;
+        directionalLight.shadow.camera.top = 50;
+        directionalLight.shadow.camera.bottom = -50;
+        scene.add(directionalLight);
+
+        // Voxel creation function
+        function createVoxel(color, x, y, z, size = 1) {
+            const geometry = new THREE.BoxGeometry(size, size, size);
+            const material = new THREE.MeshLambertMaterial({ color: color });
+            const voxel = new THREE.Mesh(geometry, material);
+            voxel.position.set(x, y, z);
+            voxel.castShadow = true;
+            voxel.receiveShadow = true;
+            return voxel;
+        }
+
+        // Ground creation
+        function createGround() {
+            const groundGroup = new THREE.Group();
+
+            // Base grass ground
+            for (let x = -40; x <= 40; x += 2) {
+                for (let z = -40; z <= 40; z += 2) {
+                    const grassColors = [0x228B22, 0x32CD32, 0x90EE90, 0x9ACD32];
+                    const color = grassColors[Math.floor(Math.random() * grassColors.length)];
+                    const voxel = createVoxel(color, x, -1, z, 2);
+                    groundGroup.add(voxel);
+                }
+            }
+
+            // Stone path
+            const pathPositions = [
+                [0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [10, 0],
+                [0, 2], [2, 2], [4, 2], [6, 2], [8, 2], [10, 2],
+                [0, -2], [2, -2], [4, -2], [6, -2], [8, -2], [10, -2]
+            ];
+
+            pathPositions.forEach(([x, z]) => {
+                const stoneColors = [0x696969, 0x778899, 0xA9A9A9];
+                const color = stoneColors[Math.floor(Math.random() * stoneColors.length)];
+                const voxel = createVoxel(color, x, 0, z, 2);
+                groundGroup.add(voxel);
+            });
+
+            return groundGroup;
+        }
+        // Pagoda creation
+        function createPagoda() {
+            const pagodaGroup = new THREE.Group();
+
+            // Base level (largest) - taller
+            const baseColors = [0x8B4513, 0xA0522D, 0xCD853F];
+            for (let y = 1; y <= 5; y += 2) {
+                for (let x = -6; x <= 6; x += 2) {
+                    for (let z = -6; z <= 6; z += 2) {
+                        if (Math.abs(x) <= 4 || Math.abs(z) <= 4) {
+                            const color = baseColors[Math.floor(Math.random() * baseColors.length)];
+                            const voxel = createVoxel(color, x, y, z, 2);
+                            pagodaGroup.add(voxel);
+                        }
+                    }
+                }
+            }
+
+            // Base roof
+            const roofColors = [0xDC143C, 0xB22222, 0x8B0000];
+            for (let x = -8; x <= 8; x += 2) {
+                for (let z = -8; z <= 8; z += 2) {
+                    if (Math.abs(x) + Math.abs(z) <= 10) {
+                        const color = roofColors[Math.floor(Math.random() * roofColors.length)];
+                        const voxel = createVoxel(color, x, 7, z, 2);
+                        pagodaGroup.add(voxel);
+                    }
+                }
+            }
+
+            // Second level - taller
+            for (let y = 9; y <= 13; y += 2) {
+                for (let x = -4; x <= 4; x += 2) {
+                    for (let z = -4; z <= 4; z += 2) {
+                        if (Math.abs(x) <= 2 || Math.abs(z) <= 2) {
+                            const color = baseColors[Math.floor(Math.random() * baseColors.length)];
+                            const voxel = createVoxel(color, x, y, z, 2);
+                            pagodaGroup.add(voxel);
+                        }
+                    }
+                }
+            }
+
+            // Second roof
+            for (let x = -6; x <= 6; x += 2) {
+                for (let z = -6; z <= 6; z += 2) {
+                    if (Math.abs(x) + Math.abs(z) <= 8) {
+                        const color = roofColors[Math.floor(Math.random() * roofColors.length)];
+                        const voxel = createVoxel(color, x, 15, z, 2);
+                        pagodaGroup.add(voxel);
+                    }
+                }
+            }
+
+            // Third level - taller
+            for (let y = 17; y <= 21; y += 2) {
+                for (let x = -3; x <= 3; x += 2) {
+                    for (let z = -3; z <= 3; z += 2) {
+                        if (Math.abs(x) <= 1 || Math.abs(z) <= 1) {
+                            const color = baseColors[Math.floor(Math.random() * baseColors.length)];
+                            const voxel = createVoxel(color, x, y, z, 2);
+                            pagodaGroup.add(voxel);
+                        }
+                    }
+                }
+            }
+
+            // Third roof
+            for (let x = -4; x <= 4; x += 2) {
+                for (let z = -4; z <= 4; z += 2) {
+                    if (Math.abs(x) + Math.abs(z) <= 6) {
+                        const color = roofColors[Math.floor(Math.random() * roofColors.length)];
+                        const voxel = createVoxel(color, x, 23, z, 2);
+                        pagodaGroup.add(voxel);
+                    }
+                }
+            }
+
+            // Fourth level
+            for (let y = 25; y <= 27; y += 2) {
+                for (let x = -2; x <= 2; x += 2) {
+                    for (let z = -2; z <= 2; z += 2) {
+                        const color = baseColors[Math.floor(Math.random() * baseColors.length)];
+                        const voxel = createVoxel(color, x, y, z, 2);
+                        pagodaGroup.add(voxel);
+                    }
+                }
+            }
+
+            // Fourth roof
+            for (let x = -3; x <= 3; x += 2) {
+                for (let z = -3; z <= 3; z += 2) {
+                    if (Math.abs(x) + Math.abs(z) <= 4) {
+                        const color = roofColors[Math.floor(Math.random() * roofColors.length)];
+                        const voxel = createVoxel(color, x, 29, z, 2);
+                        pagodaGroup.add(voxel);
+                    }
+                }
+            }
+
+            // Fifth level (smaller)
+            for (let y = 31; y <= 33; y += 2) {
+                const color = baseColors[Math.floor(Math.random() * baseColors.length)];
+                const voxel = createVoxel(color, 0, y, 0, 2);
+                pagodaGroup.add(voxel);
+            }
+
+            // Top spire - extended
+            const spireColors = [0xFFD700, 0xFFA500, 0xFF8C00];
+            for (let y = 35; y <= 43; y += 2) {
+                const color = spireColors[Math.floor(Math.random() * spireColors.length)];
+                const voxel = createVoxel(color, 0, y, 0, 2);
+                pagodaGroup.add(voxel);
+            }
+
+            return pagodaGroup;
+        }
+
+        // Cherry blossom tree creation
+        function createCherryBlossomTree(x, z) {
+            const treeGroup = new THREE.Group();
+
+            // Trunk
+            const trunkColors = [0x8B4513, 0xA0522D, 0x654321];
+            for (let y = 1; y <= 8; y += 2) {
+                const color = trunkColors[Math.floor(Math.random() * trunkColors.length)];
+                const voxel = createVoxel(color, x, y, z, 2);
+                treeGroup.add(voxel);
+            }
+
+            // Branches and blossoms
+            const blossomColors = [0xFFB6C1, 0xFFC0CB, 0xFF69B4, 0xFFFFFF, 0xF0F8FF];
+            const leafColors = [0x228B22, 0x32CD32, 0x90EE90];
+
+            // Create a spherical crown
+            for (let dx = -6; dx <= 6; dx += 2) {
+                for (let dy = 6; dy <= 14; dy += 2) {
+                    for (let dz = -6; dz <= 6; dz += 2) {
+                        const distance = Math.sqrt(dx * dx + (dy - 10) * (dy - 10) + dz * dz);
+                        if (distance <= 6 && Math.random() > 0.3) {
+                            const isBlossom = Math.random() > 0.4;
+                            const color = isBlossom ?
+                                blossomColors[Math.floor(Math.random() * blossomColors.length)] :
+                                leafColors[Math.floor(Math.random() * leafColors.length)];
+                            const voxel = createVoxel(color, x + dx, dy, z + dz, 2);
+                            treeGroup.add(voxel);
+                        }
+                    }
+                }
+            }
+
+            return treeGroup;
+        }
+
+        // Regular tree creation
+        function createTree(x, z, height = 12) {
+            const treeGroup = new THREE.Group();
+
+            // Trunk
+            const trunkColors = [0x8B4513, 0xA0522D, 0x654321];
+            for (let y = 1; y <= height - 4; y += 2) {
+                const color = trunkColors[Math.floor(Math.random() * trunkColors.length)];
+                const voxel = createVoxel(color, x, y, z, 2);
+                treeGroup.add(voxel);
+            }
+
+            // Leaves
+            const leafColors = [0x228B22, 0x32CD32, 0x90EE90, 0x006400];
+            for (let dx = -4; dx <= 4; dx += 2) {
+                for (let dy = height - 6; dy <= height; dy += 2) {
+                    for (let dz = -4; dz <= 4; dz += 2) {
+                        const distance = Math.sqrt(dx * dx + dz * dz);
+                        if (distance <= 4 && Math.random() > 0.2) {
+                            const color = leafColors[Math.floor(Math.random() * leafColors.length)];
+                            const voxel = createVoxel(color, x + dx, dy, z + dz, 2);
+                            treeGroup.add(voxel);
+                        }
+                    }
+                }
+            }
+
+            return treeGroup;
+        }
+        // Decorative elements
+        function createLantern(x, z) {
+            const lanternGroup = new THREE.Group();
+
+            // Post
+            const postColor = 0x8B4513;
+            for (let y = 1; y <= 6; y += 2) {
+                const voxel = createVoxel(postColor, x, y, z, 2);
+                lanternGroup.add(voxel);
+            }
+
+            // Lantern body
+            const lanternColors = [0xFFD700, 0xFFA500, 0xFF4500];
+            for (let dx = -2; dx <= 2; dx += 2) {
+                for (let dz = -2; dz <= 2; dz += 2) {
+                    if (Math.abs(dx) + Math.abs(dz) <= 2) {
+                        const color = lanternColors[Math.floor(Math.random() * lanternColors.length)];
+                        const voxel = createVoxel(color, x + dx, 8, z + dz, 2);
+                        lanternGroup.add(voxel);
+                    }
+                }
+            }
+
+            // Lantern top
+            const voxel = createVoxel(0x8B0000, x, 10, z, 2);
+            lanternGroup.add(voxel);
+
+            return lanternGroup;
+        }
+
+        function createRock(x, z, size = 2) {
+            const rockGroup = new THREE.Group();
+            const rockColors = [0x696969, 0x778899, 0xA9A9A9, 0x2F4F4F];
+
+            for (let dx = -size; dx <= size; dx += 2) {
+                for (let dz = -size; dz <= size; dz += 2) {
+                    if (Math.random() > 0.3) {
+                        const color = rockColors[Math.floor(Math.random() * rockColors.length)];
+                        const voxel = createVoxel(color, x + dx, 1, z + dz, 2);
+                        rockGroup.add(voxel);
+                    }
+                }
+            }
+
+            return rockGroup;
+        }
+
+        function createFlowerPatch(x, z) {
+            const flowerGroup = new THREE.Group();
+            const flowerColors = [0xFF69B4, 0xFF1493, 0xFFB6C1, 0x9370DB, 0x8A2BE2, 0xFFFFE0];
+
+            for (let dx = -2; dx <= 2; dx += 2) {
+                for (let dz = -2; dz <= 2; dz += 2) {
+                    if (Math.random() > 0.4) {
+                        const color = flowerColors[Math.floor(Math.random() * flowerColors.length)];
+                        const voxel = createVoxel(color, x + dx, 1, z + dz, 2);
+                        flowerGroup.add(voxel);
+                    }
+                }
+            }
+
+            return flowerGroup;
+        }
+
+        // Pond creation
+        function createPond() {
+            const pondGroup = new THREE.Group();
+            const waterColors = [0x4169E1, 0x1E90FF, 0x87CEEB, 0x00CED1];
+
+            // Pond water
+            for (let x = -20; x <= -10; x += 2) {
+                for (let z = 15; z <= 25; z += 2) {
+                    const distance = Math.sqrt((x + 15) * (x + 15) + (z - 20) * (z - 20));
+                    if (distance <= 6) {
+                        const color = waterColors[Math.floor(Math.random() * waterColors.length)];
+                        const voxel = createVoxel(color, x, 0, z, 2);
+                        pondGroup.add(voxel);
+                    }
+                }
+            }
+
+            // Pond border stones
+            for (let x = -22; x <= -8; x += 2) {
+                for (let z = 13; z <= 27; z += 2) {
+                    const distance = Math.sqrt((x + 15) * (x + 15) + (z - 20) * (z - 20));
+                    if (distance >= 6 && distance <= 8 && Math.random() > 0.3) {
+                        const voxel = createVoxel(0x696969, x, 1, z, 2);
+                        pondGroup.add(voxel);
+                    }
+                }
+            }
+
+            return pondGroup;
+        }
+
+        // Floating petals animation
+        const floatingPetals = [];
+        function createFloatingPetals() {
+            const petalColors = [0xFFB6C1, 0xFFC0CB, 0xFF69B4, 0xFFFFFF];
+
+            for (let i = 0; i < 50; i++) {
+                const color = petalColors[Math.floor(Math.random() * petalColors.length)];
+                const petal = createVoxel(color,
+                    Math.random() * 80 - 40,
+                    Math.random() * 20 + 5,
+                    Math.random() * 80 - 40,
+                    0.5
+                );
+
+                petal.userData = {
+                    velocity: {
+                        x: (Math.random() - 0.5) * 0.02,
+                        y: -0.01 - Math.random() * 0.01,
+                        z: (Math.random() - 0.5) * 0.02
+                    }
+                };
+
+                floatingPetals.push(petal);
+                scene.add(petal);
+            }
+        }
+
+        // Build the scene
+        scene.add(createGround());
+
+        // Add pagoda at center
+        const pagoda = createPagoda();
+        scene.add(pagoda);
+
+        // Add cherry blossom trees
+        scene.add(createCherryBlossomTree(-25, -15));
+        scene.add(createCherryBlossomTree(20, -20));
+        scene.add(createCherryBlossomTree(-30, 10));
+        scene.add(createCherryBlossomTree(25, 15));
+
+        // Add regular trees
+        scene.add(createTree(-35, -25, 14));
+        scene.add(createTree(30, -30, 16));
+        scene.add(createTree(-25, 25, 12));
+        scene.add(createTree(35, 20, 15));
+        scene.add(createTree(-15, -35, 13));
+        scene.add(createTree(15, 35, 14));
+
+        // Add decorative elements
+        scene.add(createLantern(-10, -8));
+        scene.add(createLantern(12, -8));
+        scene.add(createLantern(-10, 12));
+        scene.add(createLantern(12, 12));
+
+        // Add rocks
+        scene.add(createRock(-18, -5, 3));
+        scene.add(createRock(16, 8, 2));
+        scene.add(createRock(-8, 20, 2));
+        scene.add(createRock(22, -12, 3));
+
+        // Add flower patches
+        scene.add(createFlowerPatch(-12, -20));
+        scene.add(createFlowerPatch(18, -25));
+        scene.add(createFlowerPatch(-28, 5));
+        scene.add(createFlowerPatch(28, 25));
+        scene.add(createFlowerPatch(-5, 25));
+        scene.add(createFlowerPatch(8, -15));
+
+        // Add pond
+        scene.add(createPond());
+
+        // Add floating petals
+        createFloatingPetals();
+
+        // Camera position
+        camera.position.set(30, 25, 30);
+        camera.lookAt(0, 5, 0);
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Animate floating petals
+            floatingPetals.forEach(petal => {
+                petal.position.add(new THREE.Vector3(
+                    petal.userData.velocity.x,
+                    petal.userData.velocity.y,
+                    petal.userData.velocity.z
+                ));
+
+                // Reset petal if it falls too low
+                if (petal.position.y < -2) {
+                    petal.position.y = 25;
+                    petal.position.x = Math.random() * 80 - 40;
+                    petal.position.z = Math.random() * 80 - 40;
+                }
+
+                // Add gentle swaying
+                petal.rotation.x += 0.01;
+                petal.rotation.z += 0.005;
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Start animation
+        animate();
+    </script>
+</body>
+
+</html>
